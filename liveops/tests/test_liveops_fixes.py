@@ -92,9 +92,10 @@ def _facts(policy_text=POLICY, disposition=None, source='stage-deploy-http',
         'inventory': [raw], 'dispositions': [disp],
         'gates': [{'gate_id': 'unit', 'required': True, 'status': 'PASS',
                    'evaluated_at': NOW}],
-        'target_verification': [],
+        'target_gates': [], 'target_verification': [],
         'tag_time': NOW, 'snapshot_frozen': frozen, 'snapshot_current': frozen,
-        'policy_text': policy_text, 'collection_rule_sha': rule_sha,
+        'cutoff_commit': 'c0ffee1', 'policy_text': policy_text,
+        'collection_rule_sha': rule_sha,
         'finding_observation_complete': finding_obs,
         'inventory_source_sha256': 'sha256:inv', 'inventory_source_ref': 'abc123',
         'cutoff_tag': 'v1', 'target_tag': 'v2', 'asset_sha': 'sha256:art',
@@ -188,33 +189,51 @@ class VerifyTargetTest(unittest.TestCase):
     def _rows(self):
         return R.read_jsonl(self.ctx.ev / 'target/verification.jsonl')
 
+    def _coverage(self, ok=True):
+        names = ['test_health_degrades_when_broken',
+                 'test_health_ok_when_not_broken', 'test_version_exposed']
+        lines = [f'{n} (tests.test_service.TestService.{n}) ... ok' for n in names]
+        status = 'OK' if ok else 'FAILED (failures=1)'
+        output = '\n'.join(lines + ['', 'Ran 3 tests in 0.003s', '', status]) + '\n'
+        tdir = self.ctx.ev / 'target'
+        tdir.mkdir(parents=True, exist_ok=True)
+        (tdir / 'unit-verbose.txt').write_text(output)
+        return {'command': f'{sys.executable} -m unittest discover -s tests -v',
+                'exit_code': 0 if ok else 1, 'tests_run': 3,
+                'test_ids': [f'tests.test_service.TestService.{n}' for n in names],
+                'failures': 0 if ok else 1, 'errors': 0, 'skips': 0,
+                'stdout_path': 'evidence/T/target/unit-verbose.txt',
+                'stdout_sha256': 'sha256:' + hashlib.sha256(output.encode()).hexdigest(),
+                'started_at': NOW, 'finished_at': NOW}
+
     def test_measured_target_verification(self):
         with _fake_gh(self.root / 'bin', json.dumps(
                 {'tagName': 'release/T-target',
                  'assets': [{'name': 'app.pyz'}]})):
-            R.verify_target(self.ctx, test_passed=True, unit_exit_code=0,
-                            unit_output='Ran 7 tests in 0.01s\n\nOK')
+            R.verify_target(self.ctx, self._coverage())
             row = self._rows()[-1]
             self.assertTrue(row['manifest_complete'])
             self.assertTrue(row['coverage_complete'])
             self.assertTrue(row['selected_path_valid'])
+            self.assertTrue(row['test_passed'])
             self.assertTrue(row['closed'])
-            self.assertEqual(row['test_count'], 7)
+            self.assertEqual(row['test_count'], 3)
+            self.assertEqual(row['coverage']['exit_code'], 0)
             archived = self.ctx.ev / 'target/build_manifest.json'
             self.assertTrue(archived.is_file(), 'measured manifest must be archived')
             self.assertEqual(row['manifest_sha256'],
                              'sha256:' + hashlib.sha256(archived.read_bytes()).hexdigest())
 
-            R.verify_target(self.ctx, test_passed=False, unit_exit_code=1,
-                            unit_output='Ran 7 tests in 0.01s\n\nFAILED (failures=1)')
+            R.verify_target(self.ctx, self._coverage(ok=False))
             row = self._rows()[-1]
             self.assertTrue(row['manifest_complete'])
+            self.assertFalse(row['test_passed'])
+            self.assertFalse(row['coverage_complete'])
             self.assertFalse(row['closed'], 'a failed unit run must not close the target')
 
         with _fake_gh(self.root / 'bin', json.dumps(
                 {'tagName': 'release/T-target', 'assets': []})):
-            R.verify_target(self.ctx, test_passed=True, unit_exit_code=0,
-                            unit_output='Ran 7 tests in 0.01s\n\nOK')
+            R.verify_target(self.ctx, self._coverage())
             row = self._rows()[-1]
             self.assertTrue(row['manifest_complete'])
             self.assertFalse(row['selected_path_valid'])
@@ -228,8 +247,7 @@ class VerifyTargetTest(unittest.TestCase):
         with _fake_gh(self.root / 'bin', json.dumps(
                 {'tagName': 'release/T-target',
                  'assets': [{'name': 'app.pyz'}]})):
-            R.verify_target(self.ctx, test_passed=True, unit_exit_code=0,
-                            unit_output='Ran 2 tests in 0.01s\n\nOK')
+            R.verify_target(self.ctx, self._coverage())
         row = self._rows()[-1]
         self.assertFalse(row['manifest_complete'])
         self.assertFalse(row['closed'])

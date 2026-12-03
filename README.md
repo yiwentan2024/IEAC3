@@ -157,10 +157,20 @@ definition is frozen in `protocols/batch_protocol.md`; the run plan is
 The 3 retrospective cases (ZH-R2/R3/R4) are outside this batch and are covered
 in section 4.
 
-Local execution of all 16 cases:
+Local execution of all 33 A2 design variants, followed by the rebuilt
+retrospective cases:
 
 ```bash
 python -m tools.e2_local_suite
+```
+
+The repaired contract rules R01-R12 are exercised group by group in
+`tests/test_a2_suite.py` (T01-T16). The M1xx mutation run bypasses each
+decisive verifier guard on a throwaway copy and requires a named test to kill
+it; survivors fail the run:
+
+```bash
+python -m tools.a2_mutation
 ```
 
 ## 3. Progressive gating
@@ -261,7 +271,8 @@ The recorded runs used GitHub Actions `ubuntu-24.04` with CPython 3.12.
 python tools/check_frozen_manifest.py                       # frozen package integrity (S9)
 python -m tools.run_frozen_regression --mode smoke --out runs/original_smoke
 python -m unittest discover -s tests -v
-python -m tools.e2_local_suite                              # all 16 controlled cases
+python -m tools.e2_local_suite                              # all 33 A2 design variants
+python -m tools.a2_mutation                                 # M1xx guard-bypass mutation run
 python -m unittest tests.test_owner_records                # retrospective verdicts
 python -m scenarios.build_case --scenario A202 --out runs/try_A202
 python -m verifier.closure_audit --input runs/try_A202/case.json --output runs/try_A202/result.json --allow-open

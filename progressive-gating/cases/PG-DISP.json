@@ -18,7 +18,7 @@
   "audit_expected": {
     "P0": "NOT_CONFIGURED",
     "P1": "OPEN",
-    "evidence_status": "NOT_APPLICABLE",
+    "evidence_status": "OPEN",
     "codes": [
       "A1_EFFECTIVE_DISPOSITION_COUNT"
     ]

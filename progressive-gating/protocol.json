@@ -134,7 +134,7 @@
     "no harness exception",
     "both arms of the selected pair valid and comparable"
   ],
-  "generated_at_utc": "2026-11-08T12:08:06.518Z",
+  "generated_at_utc": "2026-12-03T11:56:45.402Z",
   "hashes": [
     {
       "bytes": 9242,
@@ -157,9 +157,9 @@
       "sha256": "d943899a609b2a7237deed59f7ac836ded3fd05db49078055abd280a3415c9d8"
     },
     {
-      "bytes": 18919,
+      "bytes": 18909,
       "path": "progressive-gating/README_Reproduction.txt",
-      "sha256": "56f0dd9785e7e21cca0dd08c3fba59b48c6a46acf003f6ff809af72bd5435f36"
+      "sha256": "4b1374ad290af20491fc1d61c59b0469b59cad1f9c693901fcf9c239e2592aa7"
     },
     {
       "bytes": 934,
@@ -167,9 +167,9 @@
       "sha256": "17f0cc8981496a3c26df884a6646e66696fa6da8846246d12cd631d4cd1ca6a0"
     },
     {
-      "bytes": 923,
+      "bytes": 913,
       "path": "progressive-gating/cases/PG-DISP.json",
-      "sha256": "3fb2e247ff00fa48ebcabc02b79eb92419ca659b2bcf81834c0b4a2bc4d786ea"
+      "sha256": "af82d6db34e51b725041f5bc5b1469ab5e26d1afae250db61b3d2a24edcf31d2"
     },
     {
       "bytes": 1043,
@@ -207,9 +207,19 @@
       "sha256": "593804b8df9e8f308746f7567c851b862b07d90f6bee30d5bfa438b87db9fd8c"
     },
     {
-      "bytes": 3271,
+      "bytes": 3696,
       "path": "tests/test_a2_boundaries.py",
-      "sha256": "e49041f32daa3847b49807d4a50b0b105ca60f8bde09cf311291c8a4c4b10c88"
+      "sha256": "bf4788ca8e3640f7e4135cd5c0bc2199e211a5504e6d2d3e1ceabb0c4c31d2d2"
+    },
+    {
+      "bytes": 2182,
+      "path": "tests/test_a2_contract_codes.py",
+      "sha256": "d52ceb04f7cbdab3df30f7c72a1abc1801634e2c874165650f6d42cf593a201e"
+    },
+    {
+      "bytes": 21945,
+      "path": "tests/test_a2_suite.py",
+      "sha256": "3b3721f566127ec74a74c4b2d3be283bd1c9f8ab10b5c455c53fd20ebf79317a"
     },
     {
       "bytes": 1294,
@@ -227,9 +237,9 @@
       "sha256": "e53783b67929a44c971104748f166a13b55043b0b735556d08eb37b062f7fbab"
     },
     {
-      "bytes": 2044,
+      "bytes": 2821,
       "path": "tests/test_e2_cases.py",
-      "sha256": "e293ffaf68d0860ff1d54f429452112c6a74a372808b0be6d770d4a01fe01c46"
+      "sha256": "e884092c1f9cc47013f4f436456ecccd0a5d2b325f538bb24b382286bfe23381"
     },
     {
       "bytes": 9286,
@@ -257,14 +267,14 @@
       "sha256": "8b6f6224b09e12c4e15ddc91459db8542217d0dcece965c3b5e0af2817f53da5"
     },
     {
-      "bytes": 9462,
+      "bytes": 9442,
       "path": "tests_pg/test_pg_cases.py",
-      "sha256": "3e1578cfabd7a9e03b83654d28607b86a290a8d3d9f567912985b9285669ecaa"
+      "sha256": "98016f95e5d491b0fcb649f770b986004ea76fc855d2cb77050cae0d12e36e1f"
     },
     {
-      "bytes": 8562,
+      "bytes": 8512,
       "path": "tests_pg/test_pg_ledger.py",
-      "sha256": "1a508bdb5e9bb6de6380fb525119a8d6cefeedd1d42e9008d76b54126ea06a62"
+      "sha256": "cd6f0c91bdda8a7ac9d66edd281d128d6b48fddc5c85b4ddc84d2db2dab21f7b"
     },
     {
       "bytes": 2532,
@@ -327,9 +337,9 @@
       "sha256": "2013ebf9370f77a3e72fe7626445ffd32c73940e34e1be85fdda162665d4abf4"
     },
     {
-      "bytes": 13092,
+      "bytes": 45359,
       "path": "verifier/closure_audit.py",
-      "sha256": "684973ce2b15949756925196a70d7168fbfd0d1026ece52bc2e1e207696c73e1"
+      "sha256": "a3c567df219286ddec3cb16df8656d37f825255ea5b211df749277bc1b0ff879"
     }
   ],
   "pairing_rules": {
@@ -439,7 +449,7 @@
         "codes": [
           "A1_EFFECTIVE_DISPOSITION_COUNT"
         ],
-        "evidence_status": "NOT_APPLICABLE"
+        "evidence_status": "OPEN"
       },
       "baseline_expected": {
         "dev": "PASS",
@@ -448,7 +458,7 @@
         "qa": "PASS",
         "staging": "PASS"
       },
-      "design_sha256": "sha256:75c21daec4bf2edbaa3123cce0e1ba12869123687b65def27755255366e0e1a4",
+      "design_sha256": "sha256:9ee532364641b7da637c3cacc4df39fc29fbc513c58ba28497cf5e3841ef206d",
       "id": "PG-DISP",
       "required_evidence": [
         "raw QA signal present in the bounded inventory",
@@ -554,7 +564,7 @@
         "A2_REQUIREMENT_TEMPORAL_ORDER"
       ]
     },
-    "implementation": "closure-audit-verifier-0.4.0",
+    "implementation": "closure-audit-verifier-0.5.0",
     "invocation": "python -m verifier.closure_audit --input <case.json> --output <result.json> --allow-open",
     "modified": false,
     "path": "verifier/closure_audit.py"

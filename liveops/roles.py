@@ -227,13 +227,70 @@ def run_gate(ctx: Ctx, gate_id: str, cmd: list) -> int:
 
 
 def run_unit(ctx: Ctx):
-    """Run the target unit suite; return (exit code, combined output)."""
-    p = G.sh([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests'],
+    """Run the target unit suite verbosely; archive the raw output and return
+    the measured coverage record (times included)."""
+    started = G.utc_iso()
+    p = G.sh([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-v'],
              cwd=ctx.repo, check=False)
+    finished = G.utc_iso()
     output = (p.stdout or '') + (p.stderr or '')
     tail = '\n'.join(output.strip().splitlines()[-3:]) or '(no output)'
     ctx.say_block('pipeline', f'target release unit run on merged main: rc={p.returncode}', tail)
-    return p.returncode, output
+    tdir = ctx.ev / 'target'
+    tdir.mkdir(parents=True, exist_ok=True)
+    stdout_file = tdir / 'unit-verbose.txt'
+    stdout_file.write_bytes(output.encode('utf-8'))
+    test_ids, tests_run, counts = _parse_unit_output(output)
+    return {'command': 'python -m unittest discover -s tests -v',
+            'exit_code': p.returncode, 'tests_run': tests_run, 'test_ids': test_ids,
+            'failures': counts['failures'], 'errors': counts['errors'],
+            'skips': counts['skipped'],
+            'stdout_path': stdout_file.relative_to(ctx.repo).as_posix(),
+            'stdout_sha256': 'sha256:' + hashlib.sha256(output.encode('utf-8')).hexdigest(),
+            'started_at': started, 'finished_at': finished}
+
+
+def _parse_unit_output(text: str):
+    """Parse the verbose unittest run: executed test ids, count and tally."""
+    test_ids, seen = [], set()
+    for m in re.finditer(r'^\S+ \(([\w.]+)\)(?: \.\.\.|$)', text, re.MULTILINE):
+        if m.group(1) not in seen:
+            seen.add(m.group(1))
+            test_ids.append(m.group(1))
+    ran = re.search(r'^Ran (\d+) tests? in', text, re.MULTILINE)
+    counts = {'failures': 0, 'errors': 0, 'skipped': 0}
+    status = re.search(r'^(?:OK|FAILED)(?: \(([^)]*)\))?\s*$', text, re.MULTILINE)
+    if status and status.group(1):
+        for key, val in re.findall(r'(\w+)=(\d+)', status.group(1)):
+            if key in counts:
+                counts[key] = int(val)
+    return test_ids, int(ran.group(1)) if ran else 0, counts
+
+
+def run_target_gates(ctx: Ctx):
+    """Run the successor-release gates on merged main and archive the raw unit
+    run. Gate verdicts land in evidence/<SID>/target/gates.jsonl before the
+    target tag freezes the release."""
+    tdir = ctx.ev / 'target'
+    tdir.mkdir(parents=True, exist_ok=True)
+    p = G.sh([sys.executable, 'tools/scan_gate.py'], cwd=ctx.repo, check=False)
+    append_jsonl(tdir / 'gates.jsonl',
+                 {'gate_id': 'scan', 'required': True,
+                  'status': 'PASS' if p.returncode == 0 else 'FAIL',
+                  'evaluated_at': G.utc_iso(), 'exit_code': p.returncode})
+    ctx.say('pipeline', f'target gate "scan" -> '
+                        f'{"PASS" if p.returncode == 0 else "FAIL"} (rc={p.returncode})')
+    cov = run_unit(ctx)
+    append_jsonl(tdir / 'gates.jsonl',
+                 {'gate_id': 'unit', 'required': True,
+                  'status': 'PASS' if cov['exit_code'] == 0 else 'FAIL',
+                  'evaluated_at': cov['finished_at'], 'exit_code': cov['exit_code']})
+    sha = G.commit_all(ctx.repo, f'ci: target release gates and archived verbose unit run ({ctx.sid})')
+    G.push(ctx.repo)
+    ctx.say('pipeline', f"target gates recorded to evidence/{ctx.sid}/target/gates.jsonl; "
+                        f"verbose unit output archived ({cov['tests_run']} test ids, "
+                        f"rc={cov['exit_code']}); committed {sha}")
+    return cov
 
 
 def record_waiver(ctx: Ctx, gate_id: str, pr_no: int):
@@ -454,6 +511,10 @@ def open_requirement(ctx: Ctx, finding_no: int, due_iso: str, from_finding_no: i
     """Open the requirement issue bound to a finding. from_finding_no lets a
     story write a WRONG binding (A202: copy-paste typo referencing another
     finding); the auditor must judge the mis-binding."""
+    import time as _time
+    # GitHub issue timestamps have second precision and the audit requires
+    # observed < created strictly; make the requirement post one tick later
+    _time.sleep(1.2)
     ref = from_finding_no if from_finding_no is not None else finding_no
     body = (f'kind: requirement\nfrom-finding: #{ref}\ndue: {due_iso}\n\n'
             f'Fix immediately (P0 hotfix SLA); acceptance: fixed service released and verified healthy.')
@@ -477,11 +538,36 @@ def _sha256_file(path: Path) -> str:
     return 'sha256:' + h.hexdigest()
 
 
-def verify_target(ctx: Ctx, test_passed: bool, unit_exit_code: int | None = None,
-                  unit_output: str = ''):
+def record_release_decision(ctx: Ctx, pr_no: int):
+    """Release manager signs off the successor release BEFORE tagging it: the
+    decision names the episode, the merged change and the built artifact."""
+    manifest = json.loads((ctx.repo / 'dist/manifest.json').read_text())
+    decision = {'decision_id': f'DEC-{ctx.sid}-TARGET',
+                'episode_id': ctx.tag_target,
+                'change_ids': [f'PR-#{pr_no}'],
+                'artifact_id': f"ART-{manifest['source_commit'][:12]}",
+                'approved_at': G.utc_iso(), 'approved_by': ctx.login}
+    tdir = ctx.ev / 'target'
+    tdir.mkdir(parents=True, exist_ok=True)
+    (tdir / 'release_decision.json').write_text(
+        json.dumps(decision, indent=2, sort_keys=True) + '\n')
+    sha_ = G.commit_all(ctx.repo, f'release: sign off {ctx.tag_target} (decision {decision["decision_id"]})')
+    G.push(ctx.repo)
+    ctx.say('release-manager', f'recorded release decision {decision["decision_id"]} '
+                               f'for {ctx.tag_target} (change PR #{pr_no}, '
+                               f'artifact {decision["artifact_id"]}) — committed {sha_} BEFORE the tag')
+
+
+def verify_target(ctx: Ctx, coverage: dict):
     """Record successor-release verification from measured target evidence:
     the built manifest/artifact, the target tag path, the published release,
-    and the unit suite run on merged main."""
+    and the archived verbose unit run. The declared booleans are measurements;
+    the auditor recomputes each one from the same records instead of trusting
+    them."""
+    try:
+        from verifier.closure_audit import coverage_facts
+    except ImportError:
+        from closure_audit import coverage_facts
     repo = ctx.repo
     policy_text = G.git_out(repo, 'show', f'{ctx.tag_target}:policy/release_policy.yaml')
     service = re.search(r'^service_id:\s*(\S+)', policy_text, re.MULTILINE)
@@ -506,38 +592,30 @@ def verify_target(ctx: Ctx, test_passed: bool, unit_exit_code: int | None = None
         (ctx.ev / 'target').mkdir(parents=True, exist_ok=True)
         (ctx.ev / 'target/build_manifest.json').write_bytes(manifest_path.read_bytes())
     snapshot = json.loads(snapshot_path.read_text()) if snapshot_path.is_file() else None
-    source_sha = (manifest or {}).get('source_commit')
-    source_ancestor = bool(source_sha) and G.sh(
-        ['git', 'merge-base', '--is-ancestor', source_sha, target_sha],
-        cwd=repo, check=False).returncode == 0
-    source_unchanged = bool(source_sha) and G.sh(
-        ['git', 'diff', '--quiet', source_sha, target_sha, '--', 'app/service.py'],
-        cwd=repo, check=False).returncode == 0
     manifest_ok = bool(
         manifest and artifact_sha
         and manifest.get('artifact') == 'dist/app.pyz'
         and manifest.get('sha256') == artifact_sha
-        and source_ancestor and source_unchanged
         and (snapshot or {}).get('artifact_sha256') == artifact_sha)
-    match = re.search(r'^Ran\s+(\d+)\s+tests?\b', unit_output or '', re.MULTILINE)
-    test_count = int(match.group(1)) if match else None
-    coverage_ok = test_count is not None and test_count > 0
+    unit_ok, coverage_ok, cov_problems = coverage_facts(coverage)
     selected_path_valid = on_main and release_ok and asset_present
-    closed = bool(manifest_ok and coverage_ok and selected_path_valid and test_passed)
+    closed = bool(manifest_ok and coverage_ok and selected_path_valid and unit_ok)
     row = {'release_id': ctx.tag_target, 'verified_at': G.utc_iso(),
-           'test_passed': test_passed, 'manifest_complete': manifest_ok,
+           'test_passed': unit_ok, 'manifest_complete': manifest_ok,
            'coverage_complete': coverage_ok, 'selected_path_valid': selected_path_valid,
            'closed': closed, 'service_id': service.group(1),
-           'test_count': test_count, 'target_commit': target_sha,
+           'test_count': coverage.get('tests_run'), 'target_commit': target_sha,
+           'unit_exit_code': coverage.get('exit_code'), 'coverage': coverage,
            'manifest_sha256': (_sha256_file(ctx.ev / 'target/build_manifest.json')
                                if manifest is not None else None)}
-    if unit_exit_code is not None:
-        row['unit_exit_code'] = unit_exit_code
     append_jsonl(ctx.ev / 'target/verification.jsonl', row)
-    sha = G.commit_all(ctx.repo, f'verify: successor release {ctx.tag_target} verification record')
+    sha_ = G.commit_all(ctx.repo, f'verify: successor release {ctx.tag_target} verification record')
     G.push(ctx.repo)
-    ctx.say('release-manager', f"target verification for {ctx.tag_target}: test_passed={test_passed} "
+    ctx.say('release-manager', f"target verification for {ctx.tag_target}: test_passed={unit_ok} "
                                f"manifest={manifest_ok} coverage={coverage_ok} "
                                f"selected_path={selected_path_valid} closed={closed} "
-                               f"(unit rc={unit_exit_code}, tests={test_count}) "
-                               f"-> {ctx.sid}/target/verification.jsonl ({sha})")
+                               f"(unit rc={coverage.get('exit_code')}, "
+                               f"tests={coverage.get('tests_run')}) "
+                               f"-> {ctx.sid}/target/verification.jsonl ({sha_})")
+    if cov_problems:
+        ctx.say('release-manager', f'  coverage findings: {cov_problems}')

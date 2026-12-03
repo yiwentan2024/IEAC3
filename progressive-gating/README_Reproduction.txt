@@ -107,7 +107,7 @@ Scenario designs are frozen in cases/PG-*.json.
   PG-ART       B01     QA digest mismatch; staging absent  both NOT_RUN_UPSTREAM_BLOCKED
   PG-QA        B02     QA HTTP 503; staging absent         both NOT_RUN_UPSTREAM_BLOCKED
   PG-DISP      C01     all three stages PASS              P1 OPEN, A1_EFFECTIVE_DISPOSITION_COUNT,
-                                                          evidence NOT_APPLICABLE
+                                                          evidence OPEN
   PG-SEQ       C02     all three stages PASS              P1 OPEN, A2_REQUIREMENT_TEMPORAL_ORDER,
                                                           evidence OPEN
   PG-INFO      I01     all three stages PASS              P1 OPEN, A1_SCOPE_NOT_ATTESTED,

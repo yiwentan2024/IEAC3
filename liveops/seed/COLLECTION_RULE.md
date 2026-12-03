@@ -12,7 +12,12 @@ own namespace `evidence/<scenario-id>/`, and only reads:
    and mirrored by closing the corresponding signal issue;
 3. `gates.jsonl` — gate verdicts from executed commands (unit tests, secret
    scan, stage health) with exit codes and timestamps;
-4. `target/*.jsonl` — successor-release (hotfix) verification records;
+4. `target/verification.jsonl`, `target/gates.jsonl`,
+   `target/build_manifest.json`, `target/unit-verbose.txt` and
+   `target/release_decision.json` — successor-release (hotfix) evidence: the
+   archived verbose unit run with its parsed ids and digest, the target gate
+   verdicts, the measured build manifest, the verification record and the
+   release decision signed before the target tag;
 5. git history of this repository (commit/tag timestamps, frozen file versions);
 6. GitHub REST records of this repository only: issues, pull requests (bodies,
    reviews), releases and release assets.

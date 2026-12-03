@@ -58,7 +58,7 @@ class DesignShapeTests(unittest.TestCase):
     def test_audit_scenarios_declare_expected_diagnostics(self):
         expected = {
             "PG-N01": ("CLOSED", "NOT_APPLICABLE", []),
-            "PG-DISP": ("OPEN", "NOT_APPLICABLE", ["A1_EFFECTIVE_DISPOSITION_COUNT"]),
+            "PG-DISP": ("OPEN", "OPEN", ["A1_EFFECTIVE_DISPOSITION_COUNT"]),
             "PG-SEQ": ("OPEN", "OPEN", ["A2_REQUIREMENT_TEMPORAL_ORDER"]),
             "PG-INFO": ("OPEN", "NFI", ["A1_SCOPE_NOT_ATTESTED"]),
         }
@@ -91,7 +91,7 @@ class VerifierVerdictTests(unittest.TestCase):
         bundle, result = self._verdict("PG-DISP", "2026-10-19T09:00:00Z", 19081)
         case = bundle["case"]
         self.assertEqual(result["machine_decision"], "OPEN")
-        self.assertEqual(result["evidence_status"], "NOT_APPLICABLE")
+        self.assertEqual(result["evidence_status"], "OPEN")
         self.assertIn("A1_EFFECTIVE_DISPOSITION_COUNT", result["failure_codes"])
         self.assertEqual(result["failure_codes"], ["A1_EFFECTIVE_DISPOSITION_COUNT"])
         self.assertIn("health:qa", [row["signal_id"] for row in case["raw_signals"]])

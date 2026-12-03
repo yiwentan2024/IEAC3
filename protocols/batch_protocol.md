@@ -29,8 +29,8 @@ evaluation run is dispatched.
 1. Clone this repository and run locally:
    `python -m unittest discover -s tests` and
    `python -m unittest tests.test_a2_boundaries` (boundary suite, reported
-   separately), then `python -m tools.e2_local_suite` for all 16 controlled
-   cases.
+   separately), then `python -m tools.e2_local_suite` for all 33 A2 design
+   variants (the 16 controlled cases plus 17 contract variants).
 2. Reproduce on GitHub: create a public repository, push this tree, dispatch
    `E2 19-Case Controlled Evaluation` with the same scenario / variant /
    replicate inputs; outcomes must match `oracle_locked.csv`.

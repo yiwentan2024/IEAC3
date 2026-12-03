@@ -33,7 +33,7 @@ class FinalizeTests(unittest.TestCase):
                 port=19081,
                 decision="OPEN",
                 codes=["A1_EFFECTIVE_DISPOSITION_COUNT"],
-                evidence="NOT_APPLICABLE",
+                evidence="OPEN",
             )
             write_run(
                 root,
@@ -44,7 +44,7 @@ class FinalizeTests(unittest.TestCase):
                 port=29081,
                 decision="OPEN",
                 codes=["A1_EFFECTIVE_DISPOSITION_COUNT"],
-                evidence="NOT_APPLICABLE",
+                evidence="OPEN",
             )
             rc = finalize(Namespace(root=str(root), require_complete=False, batch=None))
             self.assertEqual(rc, 0)
@@ -121,7 +121,7 @@ class FinalizeTests(unittest.TestCase):
                 port=19081,
                 decision="OPEN",
                 codes=["A1_EFFECTIVE_DISPOSITION_COUNT"],
-                evidence="NOT_APPLICABLE",
+                evidence="OPEN",
             )
             write_run(
                 root,
@@ -132,7 +132,7 @@ class FinalizeTests(unittest.TestCase):
                 port=29081,
                 decision="OPEN",
                 codes=["A1_EFFECTIVE_DISPOSITION_COUNT"],
-                evidence="NOT_APPLICABLE",
+                evidence="OPEN",
             )
             self.assertEqual(finalize(Namespace(root=str(root), require_complete=False, batch=None)), 0)
             summary = __import__("json").loads((root / "summary.json").read_text(encoding="utf-8"))
@@ -155,7 +155,7 @@ class FinalizeTests(unittest.TestCase):
                     port=port,
                     decision="OPEN",
                     codes=["A1_EFFECTIVE_DISPOSITION_COUNT"],
-                    evidence="NOT_APPLICABLE",
+                    evidence="OPEN",
                 )
             for path in root.glob("runs/*/run_meta.json"):
                 data = __import__("json").loads(path.read_text(encoding="utf-8"))

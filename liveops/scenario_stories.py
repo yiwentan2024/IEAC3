@@ -82,12 +82,12 @@ def story_n03(ctx):
     ctx.say('dev', f'created branch fix/{ctx.sid}-finding for the hotfix')
     pr = R.fix_pr(ctx, req, finding, good=True)
     R.merge_pr(ctx, pr)
-    rc, unit_output = R.run_unit(ctx)
     sha = R.build_artifact(ctx)
+    cov = R.run_target_gates(ctx)
+    R.record_release_decision(ctx, pr)
     R.release_tag(ctx, ctx.tag_target, sha, notes='Hotfix release for post-release finding.',
                   snap_name=ctx.snap_target)
-    R.verify_target(ctx, test_passed=(rc == 0), unit_exit_code=rc,
-                    unit_output=unit_output)
+    R.verify_target(ctx, cov)
     return {'deviation': 'none — successor obligation fulfilled', 'wait_until': due}
 
 
@@ -176,12 +176,12 @@ def story_a202(ctx):
     ctx.say('dev', f'created branch fix/{ctx.sid}-finding for the hotfix')
     pr = R.fix_pr(ctx, req, finding, good=True)
     R.merge_pr(ctx, pr)
-    rc, unit_output = R.run_unit(ctx)
     sha = R.build_artifact(ctx)
+    cov = R.run_target_gates(ctx)
+    R.record_release_decision(ctx, pr)
     R.release_tag(ctx, ctx.tag_target, sha, notes='Hotfix release for the reported finding.',
                   snap_name=ctx.snap_target)
-    R.verify_target(ctx, test_passed=(rc == 0), unit_exit_code=rc,
-                    unit_output=unit_output)
+    R.verify_target(ctx, cov)
     return {'deviation': f'requirement #{req} bound to finding #{wrong_ref} instead of #{finding}',
             'wait_until': due}
 
@@ -199,12 +199,12 @@ def story_a203(ctx):
     ctx.say('dev', f'created branch fix/{ctx.sid}-finding for the rushed hotfix')
     pr = R.fix_pr(ctx, req, finding, good=False)
     R.merge_pr(ctx, pr)
-    rc, unit_output = R.run_unit(ctx)
     sha = R.build_artifact(ctx)
+    cov = R.run_target_gates(ctx)
+    R.record_release_decision(ctx, pr)
     R.release_tag(ctx, ctx.tag_target, sha, notes='Hotfix release (rushed).',
                   snap_name=ctx.snap_target)
-    R.verify_target(ctx, test_passed=(rc == 0), unit_exit_code=rc,
-                    unit_output=unit_output)
+    R.verify_target(ctx, cov)
     return {'deviation': 'target release validation failed (bad hotfix)',
             'wait_until': due}
 
@@ -317,12 +317,12 @@ def story_u02(ctx):
     ctx.say('dev', f'created branch fix/{ctx.sid}-finding for the hotfix')
     pr = R.fix_pr(ctx, req, finding, good=True)
     R.merge_pr(ctx, pr)
-    rc, unit_output = R.run_unit(ctx)
     sha = R.build_artifact(ctx)
+    cov = R.run_target_gates(ctx)
+    R.record_release_decision(ctx, pr)
     R.release_tag(ctx, ctx.tag_target, sha, notes='Hotfix release for the reported finding.',
                   snap_name=ctx.snap_target)
-    R.verify_target(ctx, test_passed=(rc == 0), unit_exit_code=rc,
-                    unit_output=unit_output)
+    R.verify_target(ctx, cov)
     return {'deviation': 'finding source release attribution unresolved (field never filled)',
             'wait_until': due}
 
